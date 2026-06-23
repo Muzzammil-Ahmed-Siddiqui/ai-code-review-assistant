@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum InstallationStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ReviewJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+enum ReviewProvider {
+  GEMINI
+  OPENAI
+}
+
+enum ReviewSeverity {
+  BLOCKING
+  MAJOR
+  MINOR
+}
+
+enum WebhookDeliveryStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model AppUser {
+  id             String               @id @default(cuid())
+  supabaseUserId String               @unique
+  email          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  memberships    CustomerMembership[]
+}
+
+model Customer {
+  id              String               @id @default(cuid())
+  githubAccountId String               @unique
+  login           String
+  accountType     String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  installations   GitHubInstallation[]
+  memberships     CustomerMembership[]
+}
+
+model CustomerMembership {
+  id         String         @id @default(cuid())
+  role       MembershipRole @default(OWNER)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  userId     String
+  user       AppUser        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, customerId])
+  @@index([customerId])
+}
+
+model GitHubInstallation {
+  id                   String             @id @default(cuid())
+  githubInstallationId String             @unique
+  accountLogin         String
+  accountType          String?
+  status               InstallationStatus @default(ACTIVE)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  customerId           String?
+  customer             Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  repositories         Repository[]
+  reviewJobs           ReviewJob[]
+}
+
+model Repository {
+  id             String              @id @default(cuid())
+  githubRepoId   String              @unique
+  fullName       String              @unique
+  ownerLogin     String
+  name           String
+  private        Boolean             @default(false)
+  defaultBranch  String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  installationId String?
+  installation   GitHubInstallation? @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  pullRequests   PullRequest[]
+}
+
+model PullRequest {
+  id           String      @id @default(cuid())
+  githubPrId   String      @unique
+  number       Int
+  title        String
+  state        String
+  headSha      String
+  baseSha      String?
+  authorLogin  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  repositoryId String
+  repository   Repository  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  reviewJobs   ReviewJob[]
+
+  @@unique([repositoryId, number])
+}
+
+model WebhookDelivery {
+  id          String                @id @default(cuid())
+  deliveryId  String                @unique
+  event       String
+  action      String?
+  repository  String?
+  pullNumber  Int?
+  status      WebhookDeliveryStatus @default(RECEIVED)
+  receivedAt  DateTime              @default(now())
+  processedAt DateTime?
+  error       String?               @db.Text
+}
+
+model ReviewJob {
+  id                String              @id @default(cuid())
+  deliveryId        String              @unique
+  status            ReviewJobStatus     @default(QUEUED)
+  provider          ReviewProvider?
+  payload           Json?
+  repositoryName    String
+  pullNumber        Int
+  githubReviewId    String?
+  error             String?             @db.Text
+  attempts          Int                 @default(0)
+  maxAttempts       Int                 @default(3)
+  runAfter          DateTime            @default(now())
+  lockedAt          DateTime?
+  lockedBy          String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  installationId    String?
+  installation      GitHubInstallation? @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  pullRequestId     String?
+  pullRequest       PullRequest?        @relation(fields: [pullRequestId], references: [id], onDelete: SetNull)
+  reviews           Review[]
+
+  @@index([status, runAfter])
+  @@index([installationId, createdAt])
+  @@index([repositoryName, createdAt])
+}
+
+model Review {
+  id             String          @id @default(cuid())
+  provider       ReviewProvider
+  summary        String          @db.Text
+  findingsCount  Int             @default(0)
+  inlineCount    Int             @default(0)
+  githubReviewId String?
+  createdAt      DateTime        @default(now())
+  reviewJobId    String
+  reviewJob      ReviewJob       @relation(fields: [reviewJobId], references: [id], onDelete: Cascade)
+  findings       ReviewFinding[]
+}
+
+model ReviewFinding {
+  id        String         @id @default(cuid())
+  path      String
+  line      Int
+  severity  ReviewSeverity
+  title     String
+  body      String         @db.Text
+  attached  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  reviewId  String
+  review    Review         @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}

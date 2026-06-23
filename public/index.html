@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Code Review Assistant</title>
+    <meta
+      name="description"
+      content="A GitHub App that reviews pull requests, catches risky changes, and posts focused comments directly in GitHub."
+    >
+    <link rel="preload" href="/assets/hero-code-review.png" as="image">
+    <link rel="stylesheet" href="/styles.css?v=6">
+  </head>
+  <body>
+    <header class="site-header" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="Code Review Assistant home">
+        <span class="brand-mark" aria-hidden="true">CR</span>
+        <span>Code Review Assistant</span>
+      </a>
+      <nav class="site-nav">
+        <a href="#product">Product</a>
+        <a href="#setup">Setup</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#review">Review quality</a>
+        <a href="#production">Security</a>
+        <a class="nav-action nav-action-secondary" href="/dashboard">Dashboard</a>
+        <a class="nav-action" href="/install">Connect GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="product">
+        <div class="hero-content">
+          <p class="eyebrow">GitHub-native code review</p>
+          <h1>Catch risky pull request changes before they ship.</h1>
+          <p class="hero-copy">
+            Code Review Assistant reads the diff, checks changed lines, and posts focused GitHub review comments when
+            it finds a real issue. Customers install one GitHub App, choose repositories, and keep working in GitHub.
+          </p>
+          <div class="hero-actions" aria-label="Primary actions">
+            <a class="button primary" href="/install">Connect GitHub</a>
+            <a class="button secondary" href="#review">See review output</a>
+          </div>
+          <div class="trust-row" aria-label="Product highlights">
+            <span>Works inside GitHub</span>
+            <span>No token copy-paste</span>
+            <span>Selected repos only</span>
+          </div>
+        </div>
+
+        <aside class="review-preview" aria-label="Sample pull request review">
+          <div class="preview-topbar">
+            <span class="window-dot"></span>
+            <span class="window-dot"></span>
+            <span class="window-dot"></span>
+            <span class="preview-path">review on pull request #184</span>
+          </div>
+          <div class="diff-header">
+            <span>src/billing/checkout.ts</span>
+            <strong>+42 -7</strong>
+          </div>
+          <pre><code>+ const total = subtotal + tax
++ const charge = await chargeCustomer(user.id, total)
++ await markInvoicePaid(invoice.id)</code></pre>
+          <div class="review-comment">
+            <span class="severity">Major</span>
+            <p>
+              The invoice is marked paid even if the charge is declined or left pending. Check the provider status
+              before updating invoice state.
+            </p>
+          </div>
+          <div class="preview-footer">
+            <span class="status-dot"></span>
+            Posted as a normal GitHub review comment
+          </div>
+        </aside>
+      </section>
+
+      <section class="proof-strip" aria-label="Product facts">
+        <div>
+          <strong>Beginner safe</strong>
+          <span>Install flow handles GitHub permissions</span>
+        </div>
+        <div>
+          <strong>Automatic reviews</strong>
+          <span>Runs on opened, updated, and ready pull requests</span>
+        </div>
+        <div>
+          <strong>No new workflow</strong>
+          <span>Findings appear where code review already happens</span>
+        </div>
+      </section>
+
+      <section class="section split-section" id="setup">
+        <div class="section-heading">
+          <p class="eyebrow">Plug-and-play setup</p>
+          <h2>The customer setup is one GitHub install screen.</h2>
+          <p>
+            The hosted product owns the webhook, AI provider, queue, and secrets. A customer only approves the GitHub
+            App, selects repositories, and opens a pull request.
+          </p>
+        </div>
+        <div class="setup-grid">
+          <div class="timeline setup-timeline">
+            <article>
+              <span class="step-number">01</span>
+              <h3>Click Connect GitHub</h3>
+              <p>No personal access token, no command line, no webhook form.</p>
+            </article>
+            <article>
+              <span class="step-number">02</span>
+              <h3>Select repositories</h3>
+              <p>GitHub shows the permission screen and lets the customer choose exactly what is reviewed.</p>
+            </article>
+            <article>
+              <span class="step-number">03</span>
+              <h3>Open a pull request</h3>
+              <p>The next PR event triggers review automatically and comments appear in GitHub.</p>
+            </article>
+          </div>
+          <aside class="setup-console" aria-label="Live setup status">
+            <div class="console-header">
+              <span class="status-dot"></span>
+              <strong>Live product readiness</strong>
+            </div>
+            <div class="status-row">
+              <span>Customer install button</span>
+              <strong class="status-pill" data-status-install>Checking</strong>
+            </div>
+            <div class="status-row">
+              <span>GitHub App credentials</span>
+              <strong class="status-pill" data-status-github>Checking</strong>
+            </div>
+            <div class="status-row">
+              <span>AI review provider</span>
+              <strong class="status-pill" data-status-ai>Checking</strong>
+            </div>
+            <div class="status-row">
+              <span>Production queue</span>
+              <strong class="status-pill" data-status-queue>Checking</strong>
+            </div>
+            <div class="status-row">
+              <span>Dashboard auth</span>
+              <strong class="status-pill" data-status-auth>Checking</strong>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section workflow" id="workflow">
+        <div class="section-heading">
+          <p class="eyebrow">How it works</p>
+          <h2>One pull request event becomes one focused review.</h2>
+          <p>
+            The review path is automatic after installation. The app verifies the event, reads only the pull request
+            diff, asks the model for concrete findings, and posts the result back into GitHub.
+          </p>
+        </div>
+
+        <div class="workflow-board" aria-label="Animated code review workflow">
+          <div class="workflow-map" data-workflow-map>
+            <div class="flow-line" aria-hidden="true"></div>
+            <button class="workflow-node is-active" type="button" data-step="0">
+              <span class="node-index">01</span>
+              <strong>Pull request</strong>
+              <small>opened or updated</small>
+            </button>
+            <button class="workflow-node" type="button" data-step="1">
+              <span class="node-index">02</span>
+              <strong>Signed webhook</strong>
+              <small>verified before work starts</small>
+            </button>
+            <button class="workflow-node" type="button" data-step="2">
+              <span class="node-index">03</span>
+              <strong>Diff mapping</strong>
+              <small>changed lines only</small>
+            </button>
+            <button class="workflow-node" type="button" data-step="3">
+              <span class="node-index">04</span>
+              <strong>AI review</strong>
+              <small>risk-focused findings</small>
+            </button>
+            <button class="workflow-node" type="button" data-step="4">
+              <span class="node-index">05</span>
+              <strong>GitHub comments</strong>
+              <small>summary plus inline notes</small>
+            </button>
+            <span class="packet" aria-hidden="true"></span>
+          </div>
+
+          <aside class="workflow-panel" aria-live="polite">
+            <div class="panel-header">
+              <span class="status-dot"></span>
+              <span data-workflow-kicker>Event received</span>
+            </div>
+            <h3 data-workflow-title>Pull request opened</h3>
+            <p data-workflow-copy>
+              A selected repository sends a pull request event as soon as new code is ready for review.
+            </p>
+            <div class="trace-window" aria-label="Workflow trace">
+              <code data-workflow-trace>event: pull_request.opened
+repo: acme/payments
+pull: #184</code>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section review" id="review">
+        <div class="section-heading">
+          <p class="eyebrow">Review quality</p>
+          <h2>Designed to be useful, not loud.</h2>
+          <p>
+            The assistant prioritizes correctness, security, reliability, and behavior regressions. It skips generated
+            files, lockfiles, broad style opinions, and anything it cannot tie back to the changed lines.
+          </p>
+        </div>
+        <div class="review-grid">
+          <article>
+            <h3>Line-aware</h3>
+            <p>Every inline comment is checked against the pull request diff before posting.</p>
+          </article>
+          <article>
+            <h3>Risk-focused</h3>
+            <p>Finds bugs like missing error handling, unsafe state changes, auth gaps, and data loss paths.</p>
+          </article>
+          <article>
+            <h3>Quiet on clean diffs</h3>
+            <p>If there is no meaningful issue, it leaves a short summary instead of inventing feedback.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section security" id="production">
+        <div class="section-heading">
+          <p class="eyebrow">Security posture</p>
+          <h2>Scoped access, signed events, clean audit trail.</h2>
+        </div>
+        <div class="production-grid">
+          <div class="production-copy">
+            <p>
+              Code Review Assistant is designed for teams that care about control. Access is granted through GitHub,
+              limited to selected repositories, and every review starts from a verified pull request event.
+            </p>
+            <a class="button primary compact" href="/install">Connect GitHub</a>
+          </div>
+          <dl class="checklist">
+            <div>
+              <dt>No personal tokens</dt>
+              <dd>GitHub App installation tokens are short-lived and scoped to approved repositories.</dd>
+            </div>
+            <div>
+              <dt>Signed webhooks</dt>
+              <dd>Incoming GitHub payloads are verified before review work is accepted.</dd>
+            </div>
+            <div>
+              <dt>Duplicate-safe delivery</dt>
+              <dd>Webhook delivery IDs are stored so successful redeliveries do not post duplicate reviews.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Code Review Assistant</span>
+      <span>Pull request review, built into GitHub.</span>
+    </footer>
+    <script src="/app.js?v=3" defer></script>
+  </body>
+</html>
